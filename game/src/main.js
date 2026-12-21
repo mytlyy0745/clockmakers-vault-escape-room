@@ -279,13 +279,61 @@ function save() {
   } catch { /* storage unavailable; the run simply will not persist */ }
 }
 
+/**
+ * Repair a parsed save into a state the game can actually finish from.
+ * A semantically corrupt save (flag set but its item missing, item held
+ * before it was earned, NaN timers) must never soft-lock the run: flags
+ * imply their prerequisites, prerequisites imply the items they granted,
+ * and unearned items are taken back. Returns null only for saves that
+ * are not saves at all (wrong version, already escaped).
+ */
+function sanitizeSave(data) {
+  if (!data || typeof data !== 'object' || data.v !== 1) return null;
+  if (!data.flags || typeof data.flags !== 'object') return null;
+  const flags = freshFlags();
+  for (const key of Object.keys(flags)) flags[key] = data.flags[key] === true;
+  if (flags.doorOpen) return null; // that run already escaped
+  // Prerequisites: a later lock cannot be open while an earlier one is shut.
+  if (flags.drawerOpen) flags.rugKey = true;
+  if (flags.panelOpen) { flags.drawerOpen = true; flags.rugKey = true; }
+  if (flags.gearIn) { flags.panelOpen = true; flags.safeOpen = true; flags.drawerOpen = true; flags.rugKey = true; }
+  if (flags.dialSolved) { flags.gearIn = true; flags.panelOpen = true; flags.safeOpen = true; flags.drawerOpen = true; flags.rugKey = true; }
+  if (flags.grilleOpen) flags.safeOpen = true;
+  // Items: exactly what the flags have granted — re-grant anything a
+  // corrupt save lost (the drawer/safe/dial will not hand it out twice),
+  // and remove anything held before its moment.
+  const earned = [];
+  if (flags.rugKey) earned.push('brass-key');
+  if (flags.drawerOpen) earned.push('screwdriver', 'torn-note');
+  if (flags.safeOpen) earned.push('silver-key', 'brass-gear');
+  if (flags.dialSolved) earned.push('golden-key');
+  const inventoryIds = earned;
+  const num = (v, fallback) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback);
+  const hintTiers = {};
+  if (data.hintTiers && typeof data.hintTiers === 'object') {
+    for (const [stage, tier] of Object.entries(data.hintTiers)) {
+      if (typeof tier === 'number' && Number.isFinite(tier)) {
+        hintTiers[stage] = Math.max(0, Math.min(2, Math.floor(tier)));
+      }
+    }
+  }
+  return {
+    v: 1,
+    flags,
+    inventory: inventoryIds,
+    selected: inventoryIds.includes(data.selected) ? data.selected : null,
+    dialAngle: flags.dialSolved ? DIAL_TARGET_ANGLE : num(data.dialAngle, DIAL_START_ANGLE) % 360,
+    timeSec: num(data.timeSec, 0),
+    hintsUsed: Math.floor(num(data.hintsUsed, 0)),
+    hintTiers,
+  };
+}
+
 function loadSave() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
-    const data = JSON.parse(raw);
-    if (!data || data.v !== 1 || !data.flags || data.flags.doorOpen) return null;
-    return data;
+    return sanitizeSave(JSON.parse(raw));
   } catch {
     return null;
   }

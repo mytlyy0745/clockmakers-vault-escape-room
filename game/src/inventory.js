@@ -106,7 +106,7 @@ export class Inventory {
   }
 
   restore(ids, selected = null) {
-    this.state.inventory = (ids || []).filter((id) => ITEMS[id]);
+    this.state.inventory = [...new Set((ids || []).filter((id) => ITEMS[id]))];
     this.state.selected =
       selected && this.has(selected) ? selected : null;
   }

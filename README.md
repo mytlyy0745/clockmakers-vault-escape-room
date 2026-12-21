@@ -1,5 +1,12 @@
 # The Clockmaker's Vault
 
+[![make.fun](https://make.fun/badge/best-escape-room-game-20261221-1600.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600)
+[![rank](https://make.fun/badge/mytlyy0745/clockmakers-vault-escape-room/rank.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600)
+[![reward](https://make.fun/badge/mytlyy0745/clockmakers-vault-escape-room/reward.svg)](https://make.fun/bounty/best-escape-room-game-20261221-1600)
+
+Entered in the make.fun bounty
+[Best Escape Room Game](https://make.fun/bounty/best-escape-room-game-20261221-1600).
+
 A single-room escape game in your browser. You are locked in master clockmaker
 Elias Vane's vault-room at midnight, and the room itself is the puzzle: a great
 clock stopped at 7:42, a wedding portrait with gilt numerals nobody reads, a

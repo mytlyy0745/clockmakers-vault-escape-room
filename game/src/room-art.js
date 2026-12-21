@@ -1478,6 +1478,52 @@ function drawWeddingPortrait(ctx, tMs) {
   // Joined hands under the bouquet
   circle(ctx, midX - 3, cy0 + 94, 4.6, '#e3b48e');
   circle(ctx, midX + 6, cy0 + 94, 4.4, '#f0c39c');
+  // Modelling: painted light and shade so the couple reads as volume,
+  // not flat cut-outs — warm key light from the left, shadow falling right.
+  const shade = ctx.createLinearGradient(cx0, 0, cx0 + cw, 0);
+  shade.addColorStop(0, 'rgba(255,232,190,0.14)');
+  shade.addColorStop(0.45, 'rgba(255,232,190,0)');
+  shade.addColorStop(1, 'rgba(24,14,4,0.34)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(cx0, cy0, cw, ch);
+  // Faces: lit cheek, shadowed jaw side, brow and nose shading
+  for (const fx of [midX - 13, midX + 14]) {
+    ctx.fillStyle = 'rgba(255,240,214,0.35)';
+    ctx.beginPath(); ctx.ellipse(fx - 4, cy0 + 30, 5.5, 8, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(120,66,36,0.28)';
+    ctx.beginPath(); ctx.ellipse(fx + 7.5, cy0 + 36, 4.5, 8.5, 0.25, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,50,30,0.65)'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(fx - 6.5, cy0 + 30.5); ctx.lineTo(fx - 2, cy0 + 29.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(fx + 2, cy0 + 29.8); ctx.lineTo(fx + 6.5, cy0 + 30.5); ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,66,36,0.5)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(fx + 0.5, cy0 + 34); ctx.lineTo(fx - 0.8, cy0 + 38.5); ctx.stroke();
+    // neck shadow under the chin
+    ctx.fillStyle = 'rgba(110,58,32,0.35)';
+    ctx.beginPath(); ctx.ellipse(fx, cy0 + 46.5, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // Hair sheen
+  ctx.strokeStyle = 'rgba(255,220,170,0.4)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(midX - 14, cy0 + 29, 10.5, Math.PI * 1.1, Math.PI * 1.55); ctx.stroke();
+  ctx.beginPath(); ctx.arc(midX + 13, cy0 + 28.5, 10, Math.PI * 1.08, Math.PI * 1.5); ctx.stroke();
+  // Suit: lapel edge light + chest shadow; gown: shadowed right fall
+  ctx.strokeStyle = 'rgba(200,216,228,0.35)'; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(midX - 20, cy0 + 47); ctx.lineTo(midX - 13, cy0 + 74); ctx.stroke();
+  ctx.fillStyle = 'rgba(0,0,0,0.30)';
+  ctx.beginPath();
+  ctx.moveTo(midX - 8, cy0 + 52); ctx.lineTo(midX + 2, cy0 + 62); ctx.lineTo(midX + 2, baseY);
+  ctx.lineTo(midX - 8, baseY); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(150,118,80,0.35)';
+  ctx.beginPath();
+  ctx.moveTo(midX + 30, cy0 + 70);
+  ctx.quadraticCurveTo(midX + 36, cy0 + 96, midX + 38, baseY);
+  ctx.lineTo(midX + 24, baseY);
+  ctx.quadraticCurveTo(midX + 26, cy0 + 92, midX + 24, cy0 + 72);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,252,240,0.5)'; ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(midX + 6, cy0 + 54);
+  ctx.quadraticCurveTo(midX + 4, cy0 + 84, midX + 5, baseY - 4);
+  ctx.stroke();
   // Craquelure + varnish sheen
   const cr = seededRng(777);
   ctx.strokeStyle = 'rgba(40,26,10,0.16)'; ctx.lineWidth = 0.7;
@@ -1776,24 +1822,115 @@ function drawVaultDoorChainLock(ctx, state, tMs) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('V', cx, y + 2);
   if (f.doorOpen) {
-    // Open doorway: dawn light flooding in, door swung to the right edge.
-    const doorway = vGrad(ctx, y + 20, y + h, [[0, '#fff6dd'], [0.5, '#ffe3a3'], [1, '#f0b95c']]);
-    ctx.fillStyle = doorway;
+    // Open doorway: a real dawn outside, not a blank slab of light —
+    // indigo-to-gold sky, low sun with halo, cloud bands, birds, two
+    // depths of rooftop skyline with lit windows and a clock tower,
+    // stone steps down, and deep jamb shadow so the opening has depth.
+    ctx.save();
     ctx.beginPath();
     ctx.moveTo(x + 8, y + h); ctx.lineTo(x + 8, y + 56);
     ctx.quadraticCurveTo(x + 8, y + 8, cx, y + 6);
     ctx.quadraticCurveTo(x + w - 8, y + 8, x + w - 8, y + 56);
     ctx.lineTo(x + w - 8, y + h);
+    ctx.closePath(); ctx.clip();
+    const sky = vGrad(ctx, y, y + h, [
+      [0, '#2c3e63'], [0.34, '#7d6a8a'], [0.58, '#e59a63'],
+      [0.78, '#ffc978'], [1, '#ffe9b0'],
+    ]);
+    ctx.fillStyle = sky;
+    ctx.fillRect(x, y, w, h);
+    // Sun low over the rooftops, halo first
+    const sunX = cx - 26, sunY = y + 138;
+    const halo = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 86);
+    halo.addColorStop(0, 'rgba(255,246,214,0.95)');
+    halo.addColorStop(0.35, 'rgba(255,214,140,0.55)');
+    halo.addColorStop(1, 'rgba(255,190,100,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(x, y, w, h);
+    circle(ctx, sunX, sunY, 21, '#fff8e2');
+    circle(ctx, sunX, sunY, 16, '#fffdf4');
+    // Cloud bands catching first light
+    for (const [cyOff, cw2, alpha] of [[64, 92, 0.34], [98, 70, 0.28], [196, 104, 0.2]]) {
+      ctx.fillStyle = `rgba(255,205,160,${alpha})`;
+      ctx.beginPath();
+      ctx.ellipse(cx - 6, y + cyOff, cw2 / 2, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 16, y + cyOff - 6, cw2 / 3, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = `rgba(70,58,96,${alpha * 0.55})`;
+      ctx.beginPath();
+      ctx.ellipse(cx - 4, y + cyOff + 6, cw2 / 2.2, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Birds heading out over the roofs
+    ctx.strokeStyle = 'rgba(38,34,58,0.85)';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (const [bx, by, s] of [[x + 34, y + 84, 7], [x + 54, y + 70, 5.5], [x + 96, y + 96, 6]]) {
+      ctx.beginPath();
+      ctx.moveTo(bx - s, by);
+      ctx.quadraticCurveTo(bx - s / 2, by - s * 0.7, bx, by);
+      ctx.quadraticCurveTo(bx + s / 2, by - s * 0.7, bx + s, by);
+      ctx.stroke();
+    }
+    // Far skyline (pale, hazy) with a clock tower
+    ctx.fillStyle = 'rgba(104,78,96,0.75)';
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y + h - 96);
+    ctx.lineTo(x + 8, y + h - 150); ctx.lineTo(x + 30, y + h - 150);
+    ctx.lineTo(x + 40, y + h - 168); ctx.lineTo(x + 52, y + h - 150);
+    ctx.lineTo(x + 74, y + h - 150); ctx.lineTo(x + 74, y + h - 186);
+    ctx.lineTo(x + 82, y + h - 204); ctx.lineTo(x + 90, y + h - 186);
+    ctx.lineTo(x + 90, y + h - 142); ctx.lineTo(x + w - 8, y + h - 142);
+    ctx.lineTo(x + w - 8, y + h - 96);
     ctx.closePath(); ctx.fill();
-    // Distant dawn skyline silhouette inside the light
-    ctx.fillStyle = 'rgba(122,87,20,0.35)';
+    circle(ctx, x + 82, y + h - 176, 5.5, 'rgba(255,240,200,0.9)'); // tower clock
+    // Near rooftops (dark) — chimneys, gables, a few lit windows
+    ctx.fillStyle = '#3a2c33';
     ctx.beginPath();
     ctx.moveTo(x + 8, y + h);
-    ctx.lineTo(x + 8, y + h - 66); ctx.lineTo(x + 38, y + h - 66); ctx.lineTo(x + 52, y + h - 92);
-    ctx.lineTo(x + 78, y + h - 92); ctx.lineTo(x + 92, y + h - 58); ctx.lineTo(x + w - 8, y + h - 58);
-    ctx.lineTo(x + w - 8, y + h);
+    ctx.lineTo(x + 8, y + h - 104); ctx.lineTo(x + 26, y + h - 124);
+    ctx.lineTo(x + 48, y + h - 104); ctx.lineTo(x + 48, y + h - 88);
+    ctx.lineTo(x + 84, y + h - 88); ctx.lineTo(x + 100, y + h - 110);
+    ctx.lineTo(x + w - 8, y + h - 92); ctx.lineTo(x + w - 8, y + h);
     ctx.closePath(); ctx.fill();
-    circle(ctx, cx + 22, y + 96, 17, 'rgba(255,252,240,0.95)'); // rising sun
+    ctx.fillRect(x + 34, y + h - 138, 9, 22); // chimney
+    ctx.fillRect(x + 104, y + h - 122, 8, 18);
+    ctx.fillStyle = 'rgba(255,214,140,0.95)';
+    for (const [wx, wy] of [[x + 20, y + h - 82], [x + 58, y + h - 70], [x + 92, y + h - 78], [x + 112, y + h - 62]]) {
+      ctx.fillRect(wx, wy, 6, 8);
+    }
+    // Stone steps down from the threshold, catching the light
+    for (let i = 0; i < 3; i++) {
+      const sy = y + h - 42 + i * 14;
+      ctx.fillStyle = ['#6b5540', '#7d6450', '#8f7460'][i];
+      ctx.beginPath();
+      ctx.moveTo(x + 14 - i * 5, sy);
+      ctx.lineTo(x + w - 14 + i * 5, sy);
+      ctx.lineTo(x + w - 8 + i * 5, sy + 13);
+      ctx.lineTo(x + 8 - i * 5, sy + 13);
+      ctx.closePath(); ctx.fill();
+      line(ctx, x + 14 - i * 5, sy, x + w - 14 + i * 5, sy, 'rgba(255,233,176,0.65)', 1.6);
+    }
+    // Jamb shadow: dark inner edges give the opening its depth
+    const jambL = ctx.createLinearGradient(x + 8, 0, x + 34, 0);
+    jambL.addColorStop(0, 'rgba(16,12,20,0.72)');
+    jambL.addColorStop(1, 'rgba(16,12,20,0)');
+    ctx.fillStyle = jambL;
+    ctx.fillRect(x + 8, y, 26, h);
+    const jambT = ctx.createLinearGradient(0, y + 6, 0, y + 52);
+    jambT.addColorStop(0, 'rgba(16,12,20,0.6)');
+    jambT.addColorStop(1, 'rgba(16,12,20,0)');
+    ctx.fillStyle = jambT;
+    ctx.fillRect(x, y, w, 52);
+    ctx.restore();
+    // Arch rim light where dawn catches the stone
+    ctx.strokeStyle = 'rgba(255,220,150,0.75)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(x + 8, y + h - 6); ctx.lineTo(x + 8, y + 56);
+    ctx.quadraticCurveTo(x + 8, y + 8, cx, y + 6);
+    ctx.quadraticCurveTo(x + w - 8, y + 8, x + w - 8, y + 56);
+    ctx.stroke();
     // Light spill across the floor toward the rug
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -1806,13 +1943,21 @@ function drawVaultDoorChainLock(ctx, state, tMs) {
     ctx.lineTo(740, 432); ctx.lineTo(860, 392);
     ctx.closePath(); ctx.fill();
     ctx.restore();
-    // Swung door slab at the right jamb (foreshortened), chain fallen.
+    // Swung door slab at the right jamb (foreshortened, straps + rivets
+    // catching the dawn), chain fallen.
     ctx.save();
-    ctx.translate(x + w - 8, y + 40);
-    ctx.transform(0.3, 0.035, 0, 1, 0, 0);
+    ctx.translate(x + w - 10, y + 40);
+    ctx.transform(0.34, 0.035, 0, 1, 0, 0);
     fillRR(ctx, 0, 0, 118, h - 40, 6, ironGrad(ctx, 0, 118));
-    strokeRR(ctx, 0, 0, 118, h - 40, 6, 'rgba(0,0,0,0.8)', 2.4);
-    for (let i = 0; i < 5; i++) rivet(ctx, 12, 26 + i * 62, 4, PAL.steelLight);
+    strokeRR(ctx, 0, 0, 118, h - 40, 6, 'rgba(0,0,0,0.85)', 2.6);
+    for (const sy of [86, 178, 262]) {
+      ctx.fillStyle = vGrad(ctx, sy, sy + 17, [[0, '#4a565e'], [1, '#232b2f']]);
+      ctx.fillRect(4, sy, 110, 17);
+      line(ctx, 4, sy, 114, sy, 'rgba(255,227,163,0.4)', 1.6);
+      for (let i = 0; i < 5; i++) rivet(ctx, 16 + i * 23, sy + 8.5, 3.4, PAL.steelLight);
+    }
+    line(ctx, 6, 6, 6, h - 46, 'rgba(255,227,163,0.55)', 2.4); // dawn edge
+    for (let i = 0; i < 5; i++) rivet(ctx, 14, 26 + i * 62, 4, PAL.steelLight);
     ctx.restore();
     // Fallen chain + open padlock on the floor
     for (let i = 0; i < 7; i++) {

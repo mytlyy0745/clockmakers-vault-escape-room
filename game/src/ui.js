@@ -508,25 +508,12 @@ function drawDial(ctx, state, view) {
     ctx.stroke();
   }
 
-  // fixed gilt star: the target the moon must meet
+  // fixed gilt star: the target the moon must meet. Its position is
+  // computed here but it is painted AFTER the rotating inner disc below —
+  // the disc (radius r-38) would otherwise cover a star centred at r-52.
   const ta = (DIAL_TARGET_ANGLE * Math.PI) / 180;
   const starX = cx + Math.cos(ta) * (r - 52);
   const starY = cy + Math.sin(ta) * (r - 52);
-  if (prox > 0.55) {
-    const glow = ctx.createRadialGradient(starX, starY, 2, starX, starY, 46);
-    glow.addColorStop(0, `rgba(255,233,176,${0.55 * prox})`);
-    glow.addColorStop(1, 'rgba(255,233,176,0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(starX, starY, 46, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  star(ctx, starX, starY, 17);
-  ctx.fillStyle = '#f0d48a';
-  ctx.fill();
-  ctx.strokeStyle = '#8a6a2f';
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
 
   // rotating inner disc: spokes, gear hub, crescent moon marker
   const a = (angle * Math.PI) / 180;
@@ -540,6 +527,39 @@ function drawDial(ctx, state, view) {
   ctx.strokeStyle = 'rgba(184,171,141,0.35)';
   ctx.lineWidth = 1;
   ctx.stroke();
+
+  // The gilt star target, on top of the disc so it can never hide: a warm
+  // halo that brightens as the moon nears, a dashed orbit ring, and a big
+  // bright star with a pale core — unmistakable at screenshot size.
+  const halo = ctx.createRadialGradient(starX, starY, 2, starX, starY, 52);
+  halo.addColorStop(0, `rgba(255,233,176,${0.34 + 0.5 * prox})`);
+  halo.addColorStop(1, 'rgba(255,233,176,0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(starX, starY, 52, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = `rgba(255,227,163,${0.55 + 0.45 * prox})`;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(starX, starY, 30, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+  star(ctx, starX, starY, 23);
+  const starGrad = ctx.createRadialGradient(starX - 4, starY - 5, 2, starX, starY, 23);
+  starGrad.addColorStop(0, '#fff6dd');
+  starGrad.addColorStop(0.55, '#f6cf6e');
+  starGrad.addColorStop(1, '#c9962e');
+  ctx.fillStyle = starGrad;
+  ctx.fill();
+  ctx.strokeStyle = '#7a5714';
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(starX, starY, 4.2, 0, Math.PI * 2);
+  ctx.fillStyle = '#fffbe8';
+  ctx.fill();
 
   ctx.strokeStyle = 'rgba(212,175,105,0.4)';
   ctx.lineWidth = 5;
@@ -655,8 +675,8 @@ function drawDial(ctx, state, view) {
 }
 
 // ------------------------------------------------------------ inspect modal
-export const INSPECT_PANEL = { x: 330, y: 84, w: 620, h: 312 };
-export const INSPECT_OK = { x: 545, y: 332, w: 190, h: 44 };
+export const INSPECT_PANEL = { x: 330, y: 62, w: 620, h: 348 };
+export const INSPECT_OK = { x: 545, y: 360, w: 190, h: 40 };
 
 function drawInspect(ctx, state, view) {
   const p = INSPECT_PANEL;
@@ -687,10 +707,22 @@ function drawInspect(ctx, state, view) {
   ctx.lineTo(textX + Math.min(textW, 300), p.y + 78);
   ctx.stroke();
   ctx.fillStyle = INK;
-  ctx.font = `16.5px ${SANS}`;
-  wrapLines(ctx, info.body || '', textW)
-    .slice(0, 7)
-    .forEach((line, i) => ctx.fillText(line, textX, p.y + 110 + i * 25));
+  // Fit the whole body, never hard-truncate: long clue text shrinks its
+  // type and leading to fit the panel instead of losing its last lines.
+  // (Wrap once at full size to count lines, then re-wrap at the fitted
+  // size — smaller type wraps to fewer, shorter lines, so it converges.)
+  let fontSize = 16.5;
+  let lines = [];
+  for (let attempt = 0; attempt < 4; attempt++) {
+    ctx.font = `${fontSize}px ${SANS}`;
+    lines = wrapLines(ctx, info.body || '', textW);
+    const lineH = fontSize * 1.5;
+    if (110 + (lines.length - 1) * lineH <= 288 || fontSize <= 11.5) break;
+    fontSize = Math.max(11.5, fontSize - 1.5);
+  }
+  ctx.font = `${fontSize}px ${SANS}`;
+  const lineH = fontSize * 1.5;
+  lines.forEach((line, i) => ctx.fillText(line, textX, p.y + 110 + i * lineH));
   ctx.restore();
   drawButton(ctx, INSPECT_OK, 'Step back (Esc)', {
     hover: view.hoverKey === 'modal:ok', fontSize: 14.5,
